@@ -1,6 +1,6 @@
 # endpoints.py is the place where you define the FastAPI endpoints. 
 
-from fastapi import APIRouter, HTTPException, status, Request, Body
+from fastapi import APIRouter, HTTPException, status, Body
 from app.services.report_generator import generate_report, generate_subqueries_from_topic, exa_search_each_subquery
 from app.core.config import settings
 from app.utils.exa_search import advanced_search_exa, find_similar_exa
@@ -10,9 +10,10 @@ from .advanced_reports import router as advanced_reports_router
 router = APIRouter()
 
 @router.post("/generate-report")
-async def generate_report_endpoint(topic: str, request: Request):
+async def generate_report_endpoint(topic: str = Body(...), company_domain: Optional[str] = Body(None)):
     try:
-        report = await generate_report(topic)
+        print(f"Generating report for topic: {topic}, company_domain: {company_domain}")
+        report = await generate_report(topic, company_domain)
         return {"report": report}
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))

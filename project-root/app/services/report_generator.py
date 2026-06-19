@@ -13,11 +13,17 @@ from app.utils.exa_search import search_exa
 # Set up API keys using environment variables
 os.environ["OPENAI_API_KEY"] = os.getenv('OPENAI_API_KEY', settings.openai_api_key)
 
-async def generate_report(topic: str) -> str:
+async def generate_report(topic: str, company_domain: Optional[str] = None) -> str:
     print(f"Starting report generation for topic: {topic}")
-    subqueries = await generate_subqueries_from_topic(topic)
+    if company_domain:
+        print(f"Including information about company/domain: {company_domain}")
+        topic_with_company = f"{topic} related to {company_domain}"
+    else:
+        topic_with_company = topic
+
+    subqueries = await generate_subqueries_from_topic(topic_with_company)
     list_of_query_exa_pairs = await exa_search_each_subquery(subqueries)
-    report = await generate_report_from_exa_results(topic, list_of_query_exa_pairs)
+    report = await generate_report_from_exa_results(topic_with_company, list_of_query_exa_pairs)
     return report
 
 async def generate_report_without_exa(topic):
@@ -28,7 +34,7 @@ async def generate_report_without_exa(topic):
             model='gpt-4o',
             messages=[{"role": "user", "content": content}],
             stream=False,
-            timeout=600  
+            timeout=600
         )
         report = completion['choices'][0]['message']['content']
     except Exception as e:
@@ -43,11 +49,11 @@ async def generate_subqueries_from_topic(topic, num_subqueries=10):
             model='gpt-4o',
             messages=[{"role": "user", "content": content}],
             stream=False,
-            timeout=600 
+            timeout=600
         )
         response_content = completion['choices'][0]['message']['content']
         print(f"Raw response content: {response_content}")  # Print raw response for debugging
-        
+
         # Split the response into individual lines and strip leading/trailing spaces and numbers
         subqueries = []
         for line in response_content.split('\n'):
@@ -59,10 +65,10 @@ async def generate_subqueries_from_topic(topic, num_subqueries=10):
                     subqueries.append(subquery)
                 except IndexError:
                     print(f"Skipping improperly formatted line: {line}")
-        
+
         # Output the parsed subqueries for debugging
         print(f"Parsed subqueries: {subqueries}")
-        
+
     except Exception as e:
         print(f"Unexpected error: {str(e)}")  # Output unexpected error details
         subqueries = [f"Failed to generate subqueries: {str(e)}"]
@@ -143,7 +149,7 @@ async def generate_report_from_exa_results(topic, list_of_query_exa_pairs):
             model='gpt-4o',
             messages=[{"role": "user", "content": content}],
             stream=False,
-            timeout=600 
+            timeout=600
         )
         report = completion['choices'][0]['message']['content']
     except Exception as e:
@@ -158,11 +164,11 @@ async def generate_advanced_subqueries_from_topic(topic, subqueries_prompt, num_
             model='gpt-4o',
             messages=[{"role": "user", "content": content}],
             stream=False,
-            timeout=600 
+            timeout=600
         )
         response_content = completion['choices'][0]['message']['content']
         print(f"Raw response content: {response_content}")  # Print raw response for debugging
-        
+
         # Split the response into individual lines and strip leading/trailing spaces and numbers
         subqueries = []
         for line in response_content.split('\n'):
@@ -174,10 +180,10 @@ async def generate_advanced_subqueries_from_topic(topic, subqueries_prompt, num_
                     subqueries.append(subquery)
                 except IndexError:
                     print(f"Skipping improperly formatted line: {line}")
-        
+
         # Output the parsed subqueries for debugging
         print(f"Parsed subqueries: {subqueries}")
-        
+
     except Exception as e:
         print(f"Unexpected error: {str(e)}")  # Output unexpected error details
         subqueries = [f"Failed to generate subqueries: {str(e)}"]
@@ -197,7 +203,7 @@ async def generate_advanced_report_from_exa_results(topic, report_prompt, list_o
             model='gpt-4o',
             messages=[{"role": "user", "content": content}],
             stream=False,
-            timeout=6000 
+            timeout=6000
         )
         report = completion['choices'][0]['message']['content']
     except Exception as e:
@@ -221,13 +227,13 @@ async def generate_advanced_report(
 
     # Step 1: Generate Subqueries
     subqueries = await generate_advanced_subqueries_from_topic(query, subqueries_prompt, num_subqueries)
-    
+
     # Step 2: Perform Exa Search for Each Subquery
     list_of_query_exa_pairs = await exa_search_each_subquery(subqueries)
 
     # Step 3: Generate Report from Exa Results using provided report_prompt
     report = await generate_advanced_report_from_exa_results(query, report_prompt, list_of_query_exa_pairs)
-    
+
     return report
 
 
@@ -251,7 +257,7 @@ def generate_subqueries_from_topic_sync(topic, num_subqueries=10):
         )
         response_content = completion['choices'][0]['message']['content']
         print(f"Raw response content: {response_content}")  # Print raw response for debugging
-        
+
         # Split the response into individual lines and strip leading/trailing spaces and numbers
         subqueries = []
         for line in response_content.split('\n'):
@@ -262,10 +268,10 @@ def generate_subqueries_from_topic_sync(topic, num_subqueries=10):
                     subqueries.append(subquery)
                 except IndexError:
                     print(f"Skipping improperly formatted line: {line}")
-        
+
         # Output the parsed subqueries for debugging
         print(f"Parsed subqueries: {subqueries}")
-        
+
     except Exception as e:
         print(f"Unexpected error: {str(e)}")  # Output unexpected error details
         subqueries = [f"Failed to generate subqueries: {str(e)}"]
